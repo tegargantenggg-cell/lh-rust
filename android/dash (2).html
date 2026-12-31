@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { margin:0 0 76px; background:#0b0d12; color:#eceef2; font:15px sans-serif; }
+  .w { padding:12px; }
+  h1 { font-size:22px; margin:4px 0 12px; }
+  h1 small { display:block; color:#e8b64c; font-size:11px; letter-spacing:3px; }
+  .k { background:#14171d; border:1px solid #262b35; border-radius:16px; padding:14px; margin-bottom:10px; }
+  .g { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .g .k { margin:0; }
+  .l { color:#9aa3b2; font-size:13px; }
+  .v { font-size:20px; font-weight:bold; margin-top:4px; }
+  button { background:#232833; color:#eceef2; border:0; border-radius:10px; padding:10px 12px; font-size:14px; }
+  button.e, button.on { background:#e8b64c; color:#16120a; font-weight:bold; }
+  .r { display:flex; align-items:center; gap:8px; margin-top:12px; }
+  .r .n { flex:1; min-width:0; }
+  .b { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#101318; border-top:1px solid #262b35; }
+  nav button { flex:1; background:none; border-radius:0; padding:18px 0; color:#9aa3b2; }
+  nav button.on { background:none; color:#e8b64c; }
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>LH Dash<small>TIDAK RESMI</small></h1>
+  <div class="g">
+    <div class="k"><div class="l">Online</div><div class="v" id="online">-</div></div>
+    <div class="k"><div class="l">Total Gold</div><div class="v" id="total">-</div></div>
+    <div class="k"><div class="l">Gold sesi ini</div><div class="v" id="sesi">-</div></div>
+    <div class="k"><div class="l">Lama berjalan</div><div class="v" id="lama">-</div></div>
+  </div>
+  <div id="isi"></div>
+</div>
+<nav>
+  <button data-t="akun" class="on">Akun</button>
+  <button data-t="karakter">Karakter</button>
+  <button data-t="log">Log</button>
+</nav>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const mulai = Date.now();
+  const awalGold = {}, lalu = {}, catatan = [];
+  let tab = 'akun', data = { akun: [], bisa: true }, gambarLama = '';
+  const aman = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const angka = (n) => (n === null || n === undefined ? '-' : n.toLocaleString('id-ID'));
+  const nama = (a) => (a.info && a.info.nama) || 'Akun ' + a.id;
+
+  function catat(t) {
+    catatan.unshift(new Date().toLocaleTimeString('id-ID') + '  ' + t);
+    catatan.length = Math.min(catatan.length, 100);
+  }
+
+  const tombol = (aksi, id, teks, kelas) =>
+    '<button class="' + (kelas || '') + '" data-a="' + aksi + '" data-i="' + id + '">' + teks + '</button>';
+
+  function kartuAkun() {
+    let h = '<div class="k"><div class="r" style="margin:0"><div class="n"><b>Akun</b> <span class="l">'
+      + data.akun.filter((a) => a.buka).length + '/' + data.akun.length + ' terbuka</span></div>'
+      + tombol('tambah', 0, '+ Tambah', 'e') + '</div>';
+    data.akun.forEach((a) => {
+      const i = a.info || {};
+      h += '<div class="r"><div class="n"><b>' + aman(nama(a)) + '</b><div class="l">'
+        + (i.level ? 'Lv.' + i.level + ' · ' : '') + (a.buka ? 'Terbuka' : 'Tertutup') + '</div></div>'
+        + (a.buka ? tombol('lihat', a.id, 'Lihat', 'e') + tombol('tutup', a.id, 'Tutup')
+          : tombol('buka', a.id, 'Buka', 'e'))
+        + tombol('hapus', a.id, '✕') + '</div>';
+    });
+    return h + '</div>' + (data.bisa ? '' : '<div class="k">Update Android System WebView untuk multi akun.</div>')
+      + '<div class="k"><b>Pengaturan</b><div class="b">'
+      + tombol('fps', 0, 'FPS ' + (data.fps || 'normal'))
+      + tombol('zoom', 0, 'Zoom ' + Math.round(data.zoom * 100) + '%')
+      + tombol('suara', 0, data.bisu ? 'Suara OFF' : 'Suara ON')
+      + tombol('semuaOn', 0, 'AUTO semua ON') + tombol('semuaOff', 0, 'AUTO semua OFF')
+      + tombol('hematSemua', 0, 'Hemat semua') + tombol('bangunSemua', 0, 'Hemat OFF semua')
+      + '</div></div>'
+      + '<div class="k">' + tombol('baterai', 0, 'Izinkan jalan di latar belakang') + '</div>';
+  }
+
+  function kartuKarakter() {
+    const buka = data.akun.filter((a) => a.buka);
+    if (!buka.length) return '<div class="k"><b>Belum ada akun terbuka</b><div class="l">Tekan "Buka" di tab Akun.</div></div>';
+    return buka.map((a) => {
+      const i = a.info || {};
+      return '<div class="k"><b>' + aman(nama(a)) + '</b> <span class="l">' + aman(i.kelas || '') + '</span>'
+        + '<div class="l">Lv. ' + angka(i.level) + ' · EXP ' + (i.exp === null || i.exp === undefined ? '-' : i.exp + '%')
+        + '<br>HP ' + aman(i.hp || '-') + ' · Gold ' + angka(i.gold) + '<br>' + aman(i.status || '') + '</div>'
+        + '<div class="b">'
+        + tombol(i.auto ? 'autoOff' : 'autoOn', a.id, 'AUTO', i.auto ? 'on' : '')
+        + tombol('main', a.id, 'Quest MAIN', a.quest === 'main' ? 'on' : '')
+        + tombol('side', a.id, 'Quest SIDE', a.quest === 'side' ? 'on' : '')
+        + tombol('stop', a.id, 'Quest STOP')
+        + tombol(i.hemat ? 'hematOff' : 'hematOn', a.id, 'Hemat', i.hemat ? 'on' : '')
+        + tombol('muat', a.id, 'Muat ulang')
+        + '</div></div>';
+    }).join('');
+  }
+
+  function gambar() {
+    let total = 0, sesi = 0, ada = false;
+    data.akun.forEach((a) => {
+      const g = a.info && a.info.gold;
+      if (g === null || g === undefined) return;
+      ada = true;
+      if (awalGold[a.id] === undefined) awalGold[a.id] = g;
+      total += g;
+      sesi += g - awalGold[a.id];
+    });
+    $('online').textContent = data.akun.filter((a) => a.buka).length + ' / ' + data.akun.length;
+    $('total').textContent = ada ? angka(total) : '-';
+    $('sesi').textContent = ada ? angka(sesi) : '-';
+    const m = Math.floor((Date.now() - mulai) / 60000);
+    $('lama').textContent = Math.floor(m / 60) + 'j ' + (m % 60) + 'm';
+    const h = tab === 'akun' ? kartuAkun() : tab === 'karakter' ? kartuKarakter()
+      : '<div class="k">' + (catatan.map(aman).join('<br>') || 'Belum ada catatan.') + '</div>';
+    if (h !== gambarLama) { $('isi').innerHTML = h; gambarLama = h; }
+  }
+
+  function segarkan() {
+    data = JSON.parse(App.data());
+    data.akun.forEach((a) => {
+      const i = a.info, l = lalu[a.id] || {};
+      if (!i) return;
+      // Sebagian tata letak tidak menampilkan semua data: pakai nilai terakhir
+      ['nama', 'level', 'kelas', 'hp', 'exp', 'gold'].forEach((k) => {
+        if (i[k] === null || i[k] === '') i[k] = l[k] === undefined ? i[k] : l[k];
+      });
+      if (l.level && i.level > l.level) catat(nama(a) + ' naik ke Lv.' + i.level);
+      if (i.status && i.status !== l.status) catat(nama(a) + ': ' + i.status);
+      lalu[a.id] = i;
+    });
+    gambar();
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.t) {
+      tab = b.dataset.t;
+      document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+      gambar();
+    } else {
+      const a = b.dataset.a, id = Number(b.dataset.i);
+      if (a === 'hapus' && !confirm('Hapus akun ini dan logout?')) return;
+      App.aksi(a, id);
+      if (a === 'hapus') { delete awalGold[id]; delete lalu[id]; }
+    }
+    setTimeout(segarkan, 300);
+  });
+  setInterval(segarkan, 2000);
+  segarkan();
+</script>
+</body>
+</html>
