@@ -1,0 +1,13 @@
+[package]
+name = "lh-multi"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+wry = "0.57"
+tao = "0.36"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
