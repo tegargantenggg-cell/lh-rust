@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin:0; height:44px; display:flex; align-items:center; gap:6px; padding:0 8px;
+         background:#101318; font:13px Segoe UI, sans-serif; overflow:hidden; }
+  button { background:#232833; color:#eceef2; border:0; border-radius:8px; padding:7px 12px; white-space:nowrap; }
+  button:hover { background:#e8b64c; color:#16120a; }
+</style>
+</head>
+<body>
+  <button data-a="menu">‹ Menu</button>
+  <button data-a="grid">Grid semua</button>
+  <button data-a="bquest" id="quest">Quest: MATI</button>
+  <button data-a="bkerja" id="kerja">Kerja: MATI</button>
+  <button data-a="jual">Jual</button>
+  <button data-a="jauh">Zoom −</button>
+  <button data-a="dekat">Zoom +</button>
+  <button data-a="bmuat">Muat ulang</button>
+<script>
+  window.label = (q, k) => {
+    document.getElementById('quest').textContent = 'Quest: ' + (q ? q.toUpperCase() : 'MATI');
+    document.getElementById('kerja').textContent = k === 'nambang' ? 'Nambang' : k === 'mancing' ? 'Mancing' : 'Kerja: MATI';
+  };
+  document.querySelectorAll('button').forEach((b) => {
+    b.onclick = () => window.ipc.postMessage(b.dataset.a + '|0');
+  });
+</script>
+</body>
+</html>
